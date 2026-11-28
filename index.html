@@ -882,11 +882,13 @@ dense = model.<span class="f">dense</span>(output_size=<span class="n">896</span
   </footer>
 
   <script>
-    // Solid navigation once the hero is scrolled past.
+    // Solid navigation as soon as it would overlap the hero's text (its first line, the arXiv link).
     const nav = document.getElementById("nav");
-    const hero = document.getElementById("hero");
-    new IntersectionObserver(([entry]) => nav.classList.toggle("solid", !entry.isIntersecting),
-      { rootMargin: "-64px 0px 0px 0px" }).observe(hero);
+    const firstLine = document.querySelector(".hero-content > :first-child");
+    const updateNav = () => nav.classList.toggle("solid", firstLine.getBoundingClientRect().top < nav.offsetHeight + 8);
+    addEventListener("scroll", updateNav, { passive: true });
+    addEventListener("resize", updateNav);
+    updateNav();
 
     // Respect reduced motion: show the poster frame instead of playing.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
