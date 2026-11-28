@@ -28,8 +28,8 @@
       --muted: #969daa;
       --faint: #6c7280;
       --line: rgba(255, 255, 255, 0.09);
-      --tint: rgba(129, 140, 248, 0.14);
-      --accent: #a5b4fc;
+      --tint: rgba(168, 85, 247, 0.18);  /* purple, matching the Method and Citation bands */
+      --accent: #d2b6ff;
       --up: #4ade80;
       --down: #fb923c;
       color-scheme: dark;
@@ -248,24 +248,8 @@
 
     /* ---------------------------------------------------------------- sections */
     section.block { position: relative; padding: clamp(56px, 6.5vw, 88px) 0; }
-    /* Sections alternate between the page's near-black and a deep navy, with clear cuts. The two
-       near-black ones carry a soft glow in the spectrum's colors; the navy bands cut it off. */
-    #method, #citation { background: linear-gradient(115deg, #101b46 0%, #141842 45%, #21164a 100%); }  /* indigo, from blue to violet */
-    #overview::before, #results::before {
-      content: "";
-      position: absolute;
-      inset: -160px 0;
-      z-index: -1;
-      pointer-events: none;
-      background: var(--glow);
-    }
-    #overview { --glow: radial-gradient(760px 520px at 82% 540px, rgba(56, 189, 248, 0.13), transparent 70%); }  /* starts below the hero: no seam */
-    #results {
-      --glow:
-        radial-gradient(820px 560px at 92% 320px, rgba(232, 121, 249, 0.10), transparent 70%),
-        radial-gradient(760px 620px at 4% 48%, rgba(56, 189, 248, 0.07), transparent 70%),
-        radial-gradient(760px 560px at 90% 85%, rgba(129, 140, 248, 0.09), transparent 70%);
-    }
+    /* Sections alternate between the page's near-black and a dark purple band, with clear cuts. */
+    #method, #citation { background: linear-gradient(115deg, #1a1238 0%, #23143f 50%, #2d1641 100%); }  /* violet to plum */
     h2 {
       margin: 0;
       font-size: clamp(32px, 4.4vw, 52px);
@@ -453,9 +437,9 @@
     tbody td { border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
     tbody tr:last-child td { border-bottom: 0; }
     td.method { font-weight: 550; position: sticky; left: 0; z-index: 2; background: var(--surface-solid); }
-    tr.ours td { background: #121421; }  /* opaque: the method cell is sticky */
+    tr.ours td { background: #160f23; }  /* opaque: the method cell is sticky */
     tr.ours td.method { color: var(--accent); }
-    tr.ours.main td { background: #181b33; }
+    tr.ours.main td { background: #22133a; }
     tr.ours.main td.method { font-weight: 750; }
     td.best { font-weight: 750; color: var(--ink); }
     td.best::after { content: ""; display: block; height: 2px; margin-top: 2px; border-radius: 2px; background: var(--spectrum); }
@@ -492,7 +476,7 @@
     .person h3 { font-size: 20px; }
     .person h3 a { text-decoration: none; }
     .person h3 a:hover { color: var(--accent); }
-    .person .role { margin: 2px 0 0; font-size: 14px; color: var(--accent); font-weight: 600; }
+    .person .role { margin: 2px 0 0; font-size: 14px; color: #9271f4; font-weight: 600; }  /* violet, the hue of the purple bands */
     .person p { margin: 10px 0 0; font-size: 15px; color: var(--muted); }
 
     footer {
@@ -849,7 +833,7 @@ dense = model.<span class="f">dense</span>(output_size=<span class="n">896</span
             <img src="assets/krispin.jpg" alt="Krispin Wandel" loading="lazy">
             <div>
               <h3><a href="https://link.discuna.com/vitupkw">Krispin Wandel</a></h3>
-              <p class="role">Ph.D. student, Shanghai Jiao Tong University</p>
+              <p class="role">Ph.D. candidate, Shanghai Jiao Tong University</p>
               <p>Krispin Wandel received the M.Sc. degree in computational science and engineering from ETH Zurich, Zurich, Switzerland. He is currently pursuing the Ph.D. degree with the Department of Automation, Shanghai Jiao Tong University, Shanghai, China, under the supervision of Prof. Hesheng Wang. His research interests include visual representation learning, dense prediction, semantic correspondence, and robotics.</p>
             </div>
           </article>
