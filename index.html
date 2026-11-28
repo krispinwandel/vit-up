@@ -20,16 +20,19 @@
   <title>ViT-Up | Faithful Feature Upsampling for Vision Transformers</title>
   <style>
     :root {
-      --bg: #fafafa;
-      --surface: #ffffff;
-      --ink: #0e1116;
-      --muted: #5c6370;
-      --faint: #8a909b;
-      --line: #e6e7ea;
-      --tint: #f3f1ff;
-      --accent: #5b4bdb;
-      --up: #0f8a5f;
-      --down: #c2410c;
+      --bg: #06070b;
+      --surface: rgba(255, 255, 255, 0.035);
+      --surface-solid: #0e1016;  /* opaque, for sticky table cells */
+      --ink: #f3f5f9;
+      --body: #c3c9d4;
+      --muted: #969daa;
+      --faint: #6c7280;
+      --line: rgba(255, 255, 255, 0.09);
+      --tint: rgba(129, 140, 248, 0.14);
+      --accent: #a5b4fc;
+      --up: #4ade80;
+      --down: #fb923c;
+      color-scheme: dark;
       --spectrum: linear-gradient(90deg, #38bdf8, #818cf8, #e879f9, #fb7185, #fbbf24);
       --radius: 14px;
       --max: 1120px;
@@ -74,7 +77,7 @@
     .nav nav a { text-decoration: none; opacity: 0.82; }
     .nav nav a:hover { opacity: 1; }
     .nav.solid {
-      background: rgba(250, 250, 250, 0.86);
+      background: rgba(6, 7, 11, 0.72);
       backdrop-filter: saturate(1.6) blur(16px);
       -webkit-backdrop-filter: saturate(1.6) blur(16px);
       border-bottom-color: var(--line);
@@ -105,7 +108,7 @@
       inset: 0;
       background:
         linear-gradient(180deg, rgba(5, 6, 10, 0.55) 0%, rgba(5, 6, 10, 0) 22%),
-        linear-gradient(0deg, rgba(5, 6, 10, 0.92) 0%, rgba(5, 6, 10, 0.55) 34%, rgba(5, 6, 10, 0) 62%);
+        linear-gradient(0deg, #06070b 0%, rgba(6, 7, 11, 0.92) 6%, rgba(6, 7, 11, 0.55) 34%, rgba(6, 7, 11, 0) 62%);
       pointer-events: none;
     }
     .hero-content {
@@ -244,8 +247,25 @@
     @keyframes cue { 0% { opacity: 0; transform: translateY(0); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(12px); } }
 
     /* ---------------------------------------------------------------- sections */
-    section.block { padding: clamp(72px, 10vw, 120px) 0; }
-    section.block + section.block { padding-top: 0; }
+    section.block { position: relative; padding: clamp(56px, 6.5vw, 88px) 0; }
+    /* Sections alternate between the page's near-black and a deep navy, with clear cuts. The two
+       near-black ones carry a soft glow in the spectrum's colors; the navy bands cut it off. */
+    #method, #citation { background: linear-gradient(115deg, #101b46 0%, #141842 45%, #21164a 100%); }  /* indigo, from blue to violet */
+    #overview::before, #results::before {
+      content: "";
+      position: absolute;
+      inset: -160px 0;
+      z-index: -1;
+      pointer-events: none;
+      background: var(--glow);
+    }
+    #overview { --glow: radial-gradient(760px 520px at 82% 540px, rgba(56, 189, 248, 0.13), transparent 70%); }  /* starts below the hero: no seam */
+    #results {
+      --glow:
+        radial-gradient(820px 560px at 92% 320px, rgba(232, 121, 249, 0.10), transparent 70%),
+        radial-gradient(760px 620px at 4% 48%, rgba(56, 189, 248, 0.07), transparent 70%),
+        radial-gradient(760px 560px at 90% 85%, rgba(129, 140, 248, 0.09), transparent 70%);
+    }
     h2 {
       margin: 0;
       font-size: clamp(32px, 4.4vw, 52px);
@@ -275,15 +295,16 @@
       gap: clamp(32px, 5vw, 64px);
       align-items: start;
     }
-    .overview p { margin: 0 0 16px; font-size: 18px; color: #2b303a; }
+    .overview p { margin: 0 0 16px; font-size: 18px; color: var(--body); }
     .overview p:last-child { margin-bottom: 0; }
 
     .code {
       position: relative;
       border-radius: var(--radius);
-      background: #0d1017;
+      background: #0b0d13;
       color: #e6e9ef;
-      box-shadow: 0 24px 60px -24px rgba(14, 17, 22, 0.45);
+      border: 1px solid var(--line);
+      box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.06), 0 30px 80px -30px rgba(129, 140, 248, 0.35);
       overflow: hidden;
     }
     .code-bar {
@@ -354,10 +375,10 @@
 
     /* figures */
     figure { margin: 0; }
-    .frame {
+    .frame {  /* paper figures stay on white */
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      background: var(--surface);
+      background: #fff;
       overflow: hidden;
     }
     .frame img { width: 100%; background: #fff; }
@@ -370,7 +391,7 @@
     }
     .sub { margin-bottom: 24px; }
     .sub h3 { margin: 0 0 12px; }
-    .sub p { margin: 0; max-width: 860px; font-size: 17px; color: #2b303a; }
+    .sub p { margin: 0; max-width: 860px; font-size: 17px; color: var(--body); }
     .stages-title { margin: 48px 0 16px; }
     .stages {
       display: grid;
@@ -401,7 +422,7 @@
     .table-card {
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      background: var(--surface);
+      background: var(--surface-solid);
       overflow: hidden;
     }
     .table-card .note {
@@ -428,18 +449,18 @@
       border-bottom: 1px solid var(--line);
     }
     thead tr:first-child th { color: var(--ink); font-size: 13px; }
-    thead th.method { text-align: left; vertical-align: bottom; position: sticky; left: 0; z-index: 3; background: var(--surface); }
-    tbody td { border-bottom: 1px solid #f0f1f3; }
+    thead th.method { text-align: left; vertical-align: bottom; position: sticky; left: 0; z-index: 3; background: var(--surface-solid); }
+    tbody td { border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
     tbody tr:last-child td { border-bottom: 0; }
-    td.method { font-weight: 550; position: sticky; left: 0; z-index: 2; background: var(--surface); }
-    tr.ours td { background: #faf9ff; }
+    td.method { font-weight: 550; position: sticky; left: 0; z-index: 2; background: var(--surface-solid); }
+    tr.ours td { background: #121421; }  /* opaque: the method cell is sticky */
     tr.ours td.method { color: var(--accent); }
-    tr.ours.main td { background: var(--tint); }
+    tr.ours.main td { background: #181b33; }
     tr.ours.main td.method { font-weight: 750; }
     td.best { font-weight: 750; color: var(--ink); }
     td.best::after { content: ""; display: block; height: 2px; margin-top: 2px; border-radius: 2px; background: var(--spectrum); }
     td.na { color: var(--faint); }
-    tr.gain td { font-size: 13px; font-weight: 650; border-top: 1px solid var(--line); background: var(--surface); }
+    tr.gain td { font-size: 13px; font-weight: 650; border-top: 1px solid var(--line); background: var(--surface-solid); }
     tr.gain td.method { color: var(--muted); font-weight: 600; }
     td.up { color: var(--up); }
     td.down { color: var(--down); }
@@ -459,14 +480,15 @@
     .people { display: grid; gap: 14px; }
     .person {
       display: grid;
-      grid-template-columns: 112px minmax(0, 1fr);
+      grid-template-columns: 128px minmax(0, 1fr);
       gap: 24px;
       padding: 24px;
       border: 1px solid var(--line);
       border-radius: var(--radius);
       background: var(--surface);
     }
-    .person img { width: 112px; height: 112px; border-radius: 18px; object-fit: cover; }
+    /* 3:4 portraits, cropped so the faces have the same size and position. */
+    .person img { width: 128px; height: auto; aspect-ratio: 3 / 4; border-radius: 18px; object-fit: cover; }
     .person h3 { font-size: 20px; }
     .person h3 a { text-decoration: none; }
     .person h3 a:hover { color: var(--accent); }
@@ -477,8 +499,9 @@
       padding: 40px 0 56px;
       border-top: 1px solid var(--line);
       font-size: 14px;
-      color: var(--faint);
+      color: rgba(255, 255, 255, 0.55);
     }
+    footer a { color: rgba(255, 255, 255, 0.85); }
     footer p { margin: 0 0 6px; }
 
     @media (max-width: 900px) {
@@ -498,12 +521,43 @@
     }
     @media (max-width: 560px) {
       .wrap { width: calc(100% - 28px); }
-      .hero-caption { width: calc(100% - 28px); }
       .stats { grid-template-columns: 1fr; }
       .person { grid-template-columns: 1fr; gap: 14px; padding: 20px; }
-      .person img { width: 88px; height: 88px; border-radius: 14px; }
+      .person img { width: 96px; border-radius: 14px; }
       .btn { height: 40px; padding: 0 14px; }
       th.method, td.method { white-space: normal; min-width: 118px; max-width: 132px; }
+    }
+    /* Portrait screens (phones, tablets): a cover-cropped background would show only a sliver of the
+       16:9 video, so the title comes first and the (labeled) video follows as a full-width figure.
+       Keep this query in sync with HERO_FIGURE in the script. */
+    @media (orientation: portrait) {
+      .hero { min-height: 0; justify-content: flex-start; }
+      .hero::after, .scroll-cue { display: none; }
+      .hero-content { order: 1; padding: 92px 0 32px; }
+      .hero .hero-video {
+        position: relative;
+        order: 2;
+        width: calc(100% - 40px);
+        max-width: var(--max);
+        height: auto;
+        aspect-ratio: 16 / 9;
+        margin: 0 auto;
+        border-radius: 12px;
+      }
+      .hero-caption {
+        order: 3;
+        position: relative;
+        right: auto;
+        bottom: auto;
+        width: calc(100% - 40px);
+        max-width: var(--max);
+        margin: 12px auto 0;
+        text-align: left;
+      }
+      .frost { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    }
+    @media (orientation: portrait) and (max-width: 560px) {
+      .hero .hero-video, .hero-caption { width: calc(100% - 28px); }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -527,9 +581,20 @@
 
   <main id="top">
     <section class="hero" id="hero">
-      <video autoplay muted loop playsinline preload="auto" poster="assets/vit_up_video_poster.jpg" aria-label="RGB input, DINOv3-S+ backbone features and dense ViT-Up features on video, shown with PCA">
+      <video class="hero-video" id="hero-video" autoplay muted loop playsinline preload="auto" poster="assets/vit_up_video_poster.jpg" aria-label="RGB input, DINOv3-S+ backbone features and dense ViT-Up features on video, shown with PCA">
         <source src="assets/vit_up_video.mp4" type="video/mp4">
       </video>
+      <script>
+        // On portrait screens the video is a figure below the title (see the CSS), so it gets the
+        // labeled version. Swapped before the browser starts loading, so only one downloads.
+        (() => {
+          const HERO_FIGURE = "(orientation: portrait)";
+          if (!window.matchMedia(HERO_FIGURE).matches) return;
+          const video = document.getElementById("hero-video");
+          video.querySelector("source").src = "assets/vit_up_video_labeled.mp4";
+          video.load();
+        })();
+      </script>
       <div class="wrap hero-content">
         <a class="eyebrow" href="https://arxiv.org/abs/2606.14024" target="_blank" rel="noopener noreferrer">arXiv 2606.14024</a>
         <h1><span class="sr-only">ViT-Up</span><span class="frost" aria-hidden="true"></span></h1>
