@@ -18,15 +18,15 @@ class ViTUpTraining(L.LightningModule):
         objective: `GridDistillation` (Stage 1) or `OffsetDistillation` (Stage 2).
         optimizer: Partially instantiated optimizer, called with the trainable parameters.
         schedule: Batch accumulation and the warmup + cosine learning-rate schedule, in optimizer steps.
-        image_size: Backbone input resolution, stored with exported checkpoints.
-        image_sizes: Train at each of these resolutions and average the losses (default: `[image_size]`).
+        ft_grid_size: Backbone feature grid (tokens per side), stored with exported checkpoints.
+        ft_grid_sizes: Train at each of these grid sizes and average the losses (default: `[ft_grid_size]`).
         lora: LoRA config for the backbone, or "inherit" to take it from `initialization`.
         train_lora: Train the adapters; otherwise they are merged into the frozen backbone.
         initialization: Checkpoint (release name or directory) whose weights initialize the model.
     """
 
     def __init__(self, vit_up: dict, backbone: str, objective: nn.Module, optimizer, schedule: dict,
-                 image_size: int, image_sizes: list[int] | None = None, lora: dict | str | None = None,
+                 ft_grid_size: int, ft_grid_sizes: list[int] | None = None, lora: dict | str | None = None,
                  train_lora: bool = True, initialization: str | None = None, gradient_clip_val: float = 1.0,
                  compile: bool = True):
         super().__init__()
@@ -36,8 +36,8 @@ class ViTUpTraining(L.LightningModule):
         self.objective = objective
         self.optimizer_factory = optimizer
         self.schedule = schedule
-        self.image_size = image_size
-        self.image_sizes = image_sizes or [image_size]
+        self.ft_grid_size = ft_grid_size
+        self.ft_grid_sizes = ft_grid_sizes or [ft_grid_size]
         self.gradient_clip_val = gradient_clip_val
 
         self.lora = checkpoint.load_config(initialization)["lora"] if lora == "inherit" else lora
@@ -60,15 +60,15 @@ class ViTUpTraining(L.LightningModule):
 
     def _loss(self, batch, backward: bool) -> dict:
         prepared = self.objective.prepare(self, batch)
-        weight = 1.0 / len(self.image_sizes)
+        weight = 1.0 / len(self.ft_grid_sizes)
         backward_weight = weight / self.schedule["accumulate_grad_batches"] if backward else None
         metrics = {}
-        for size in self.image_sizes:
-            size_metrics = self.objective(self, batch, prepared, size, backward_weight)
+        for grid in self.ft_grid_sizes:
+            size_metrics = self.objective(self, batch, prepared, grid, backward_weight)
             for key, value in size_metrics.items():
                 metrics[key] = metrics.get(key, 0) + weight * value
-            if len(self.image_sizes) > 1:
-                metrics[f"loss_{size}"] = size_metrics["loss"]
+            if len(self.ft_grid_sizes) > 1:
+                metrics[f"loss_g{grid}"] = size_metrics["loss"]
         return metrics
 
     def training_step(self, batch, batch_idx):
@@ -117,5 +117,5 @@ class ViTUpTraining(L.LightningModule):
     def export(self, directory) -> None:
         """Save the current model as a checkpoint directory (see `vit_up.checkpoint`)."""
         config = {"backbone": self.backbone_name, "backbone_revision": self.backbone.config._commit_hash,
-                  "lora": self.lora, "image_size": self.image_size, "vit_up": self.vit_up_config}
+                  "lora": self.lora, "ft_grid_size": self.ft_grid_size, "vit_up": self.vit_up_config}
         checkpoint.save(directory, self.vit_up, self.backbone, config)

@@ -47,9 +47,9 @@ def test_feature_loss_gradients_match_autograd():
 
 def test_grid_distillation_backward(vit_up, backbone):
     model = Model(vit_up, backbone)
-    objective = GridDistillation(loss([1.0] * 7, [1.0] * 3), patch_size=16, grid_size=2, blocks_per_chunk=3)
+    objective = GridDistillation(loss([1.0] * 7, [1.0] * 3), grid_size=2, blocks_per_chunk=3)
     data = batch()
-    metrics = objective(model, data, objective.prepare(model, data), image_size=64, backward_weight=1.0)
+    metrics = objective(model, data, objective.prepare(model, data), ft_grid_size=4, backward_weight=1.0)
     assert torch.isfinite(metrics["loss"])
     assert all(p.grad is not None for p in vit_up.decoder_mlp.parameters())
 
@@ -59,7 +59,7 @@ def test_offset_distillation_backward(vit_up, backbone):
     objective = OffsetDistillation(loss([0.0] * 6 + [1.0], [1.0]), OffsetHead(32, 16), num_queries=20)
     objective.setup(model)
     data = batch()
-    metrics = objective(model, data, objective.prepare(model, data), image_size=64, backward_weight=1.0)
+    metrics = objective(model, data, objective.prepare(model, data), ft_grid_size=4, backward_weight=1.0)
     assert torch.isfinite(metrics["loss"])
     assert objective.offset_head.mlp[-1].weight.grad.abs().sum() > 0
     assert all(p.grad is None for p in objective.teacher.parameters())

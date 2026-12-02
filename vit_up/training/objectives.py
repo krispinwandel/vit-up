@@ -38,12 +38,11 @@ class GridDistillation(nn.Module):
     for every scale s. Teacher features come from the backbone without adapters.
     """
 
-    def __init__(self, loss: FeatureLoss, patch_size: int, grid_size: int = 14, n_scales: int = 3,
-                 blocks_per_chunk: int = 196):
+    def __init__(self, loss: FeatureLoss, grid_size: int = 14, n_scales: int = 3, blocks_per_chunk: int = 196):
         super().__init__()
         self.loss = loss
         self.block = 2 ** (n_scales - 1)
-        self.teacher_sizes = [patch_size * grid_size * 2 ** s for s in range(n_scales)]
+        self.teacher_grid_sizes = [grid_size * 2 ** s for s in range(n_scales)]
         self.blocks_per_chunk = blocks_per_chunk
         self.register_buffer("query_blocks", to_blocks(regular_grid(grid_size * self.block), self.block),
                              persistent=False)
@@ -55,8 +54,8 @@ class GridDistillation(nn.Module):
         queries = box_coordinates(self.query_blocks[None], batch["teacher_box"])
         with torch.no_grad(), disable_adapters(model.backbone):
             targets = []
-            for scale, size in enumerate(self.teacher_sizes):
-                hidden_states = model.backbone.hidden_states(batch["teacher_image"], size)
+            for scale, grid in enumerate(self.teacher_grid_sizes):
+                hidden_states = model.backbone.hidden_states(batch["teacher_image"], grid)
                 targets.append([to_blocks(hidden_states[i], 2 ** scale) for i in model.vit_up.layer_indices])
         return queries, targets
 
@@ -67,9 +66,9 @@ class GridDistillation(nn.Module):
             x = F.avg_pool2d(x, kernel_size=self.block // size)
         return x.permute(0, 2, 3, 1).reshape(len(pred), -1, pred.shape[-1])
 
-    def forward(self, model, batch, prepared, image_size: int, backward_weight: float | None = None) -> dict:
+    def forward(self, model, batch, prepared, ft_grid_size: int, backward_weight: float | None = None) -> dict:
         queries, targets = prepared
-        cache = model.vit_up.encode(batch["student_image"], model.backbone, image_size)
+        cache = model.vit_up.encode(batch["student_image"], model.backbone, ft_grid_size)
         starts = range(0, queries.shape[1], self.blocks_per_chunk)
         metrics = {}
         for i, start in enumerate(starts):
@@ -140,12 +139,12 @@ class OffsetDistillation(nn.Module):
         teacher_queries = torch.rand(len(boxes), self.num_queries, 2, device=boxes.device, generator=generator)
         return teacher_queries, box_coordinates(teacher_queries, boxes)
 
-    def forward(self, model, batch, prepared, image_size: int, backward_weight: float | None = None) -> dict:
+    def forward(self, model, batch, prepared, ft_grid_size: int, backward_weight: float | None = None) -> dict:
         teacher_queries, student_queries = prepared
         with torch.no_grad():
-            teacher_cache = self.teacher.encode(batch["teacher_image"], model.backbone, image_size)
+            teacher_cache = self.teacher.encode(batch["teacher_image"], model.backbone, ft_grid_size)
             targets = self.teacher(teacher_queries, teacher_cache)
-        student_cache = model.vit_up.encode(batch["student_image"], model.backbone, image_size)
+        student_cache = model.vit_up.encode(batch["student_image"], model.backbone, ft_grid_size)
         preds = model.vit_up(student_queries, student_cache)
         anchor = self.loss({0: targets}, {0: preds})
 

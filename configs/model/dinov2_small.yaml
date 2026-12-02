@@ -1,10 +1,13 @@
 name: dinov2_small
 backbone: facebook/dinov2-small
 patch_size: 14
-image_size: 448
-image_sizes: null
+# Backbone feature grid (tokens per side): 32 = 448 px. ft_grid_sizes: train on several.
+ft_grid_size: 32
+ft_grid_sizes: null
 vit_up:
   _target_: vit_up.model.ViTUp
   dim: 384
   num_heads: 6
   layer_indices: [0, 2, 4, 6, 8, 10, 12]
+  # Patch grid of the upsampled image that queries start from (3584 px).
+  query_embd_grid_size: 256

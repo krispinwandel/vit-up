@@ -85,8 +85,11 @@ dense = model.dense(output_size=896)                   # (B, 896, 896, C)
 
 Every query reuses the encoded image, so querying is cheap.
 
-- **Inputs:** PIL images or ImageNet-normalized `(B, 3, H, W)` tensors, resized to the backbone resolution
-  (448 px by default, `image_size=...`).
+- **Inputs:** PIL images or ImageNet-normalized `(B, 3, H, W)` tensors at any resolution. Inputs larger than
+  `image_size_max=896` px are downscaled to match the training images; the backbone runs on the checkpoint's
+  feature grid (28×28 tokens = 448 px for DINOv3, 32×32 for DINOv2; `ft_grid_size=...`).
+- **Several images:** `cache = model.encode(images)` returns the encoding, and `model(query_coords=..., cache=cache)`
+  queries it, so several encodings can be kept at once.
 - **All layers:** `return_all_layers=True` returns one `(B, N, C)` tensor per selected backbone layer.
 - **Precision:** inference runs under bf16 autocast; pass `use_bfloat16=False` for fp32.
 - **Memory:** large query sets are decoded in chunks with `query_chunk_size=...`, which does not change the output.
@@ -99,6 +102,11 @@ model.set_images(image)
 features = model(query_coords=points)
 ```
 
+**0.3.0** encodes images up to 2x faster (the query patch embeddings are computed directly from the input
+instead of from a 3584 px upsampled image; equal up to fp32 rounding) and replaces `image_size=` (px) by
+`ft_grid_size=` (backbone tokens per side, e.g. `image_size=896` → `ft_grid_size=56`). To keep the 0.2 API, pin
+it: `torch.hub.load("krispinwandel/vit-up:v0.2.0", ...)`.
+
 See [notebooks/inference_example.ipynb](notebooks/inference_example.ipynb) for a PCA visualization of the features.
 
 ## Pretrained Models
@@ -109,11 +117,11 @@ All checkpoints are hosted at [Krispin/vit-up](https://huggingface.co/Krispin/vi
 |---|---|---|---|
 | `dinov3_splus` ⭐ | `vit_up_dinov3_splus` | DINOv3-S+ | Stage 2 (main model) |
 | `dinov3_splus_stage1` | `vit_up_dinov3_splus_stage1` | DINOv3-S+ | Stage 1 |
-| `dinov3_splus_g28_56` | `vit_up_dinov3_splus_g28_56` | DINOv3-S+ | Stage 2 at 448 and 896 px (28×28 and 56×56 backbone grids); runs at 896 px by default |
+| `dinov3_splus_g28_56` | `vit_up_dinov3_splus_g28_56` | DINOv3-S+ | Stage 2 at 448 and 896 px (28×28 and 56×56 backbone grids); runs on the 56×56 grid by default |
 | `dinov3_base` | `vit_up_dinov3_base` | DINOv3-B | Stage 2 |
 | `dinov3_base_stage1` | `vit_up_dinov3_base_stage1` | DINOv3-B | Stage 1 (the first DINOv3-B release) |
 | `dinov2_small` | `vit_up_dinov2_small` | DINOv2-S | Stage 2 |
-| `dinov2_small_g32_64` | `vit_up_dinov2_small_g32_64` | DINOv2-S | Stage 2 at 448 and 896 px (32×32 and 64×64 backbone grids); runs at 896 px by default |
+| `dinov2_small_g32_64` | `vit_up_dinov2_small_g32_64` | DINOv2-S | Stage 2 at 448 and 896 px (32×32 and 64×64 backbone grids); runs on the 64×64 grid by default |
 
 Training has two stages:
 

@@ -12,21 +12,22 @@ class ViTUpUpsampler(UpsamplerBase):
     which is then bilinearly resized to the output size.
     """
 
-    def __init__(self, checkpoint: str = "dinov3_splus", name: str = "vit_up", image_size: int | None = None,
+    def __init__(self, checkpoint: str = "dinov3_splus", name: str = "vit_up", ft_grid_size: int | None = None,
                  query_chunk_size: int | None = 12544, decode_size: int | None = None, compile: bool = True,
                  **kwargs):
         super().__init__(name=name)
-        self.model = ViTUpWrapper(checkpoint, use_bfloat16=True, image_size=image_size,
+        self.model = ViTUpWrapper(checkpoint, use_bfloat16=True, ft_grid_size=ft_grid_size,
                                   query_chunk_size=query_chunk_size, compile=compile)
         self.feature_dim = self.model.feature_dim
-        self.image_size = self.model.image_size
+        self.ft_grid_size = self.model.ft_grid_size
         self.query_chunk_size = query_chunk_size
         self.decode_size = decode_size
 
     @torch.no_grad()
     def get_class_token(self, images: torch.Tensor) -> torch.Tensor:
         with self.model._autocast():
-            _, cls = self.model.backbone.hidden_states(self.resize(images, self.image_size), return_class_token=True)
+            images = self.resize(images, self.ft_grid_size * self.model.patch_size)
+            _, cls = self.model.backbone.hidden_states(images, return_class_token=True)
         return cls.float()
 
     def forward(self, images, output_size, input_size=None):

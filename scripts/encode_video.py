@@ -66,7 +66,8 @@ def parse_args() -> argparse.Namespace:
         default=1,
         help="Number of evenly spaced video frames used to fit PCA (default: 1).",
     )
-    parser.add_argument("--image-size", type=int, help="Backbone input resolution.")
+    parser.add_argument("--ft-grid-size", type=int,
+                        help="Backbone feature grid in tokens per side (default: the checkpoint's).")
     parser.add_argument(
         "--no-bfloat16", action="store_true", help="Use float32 model inference."
     )
@@ -305,7 +306,7 @@ def build_cache_metadata(
         "output_size": [output_height, output_width],
         "model": args.model,
         "use_bfloat16": not args.no_bfloat16,
-        "image_size": args.image_size,
+        "ft_grid_size": args.ft_grid_size,
     }
     if args.seg_video is None:
         metadata["segmentation"] = None
@@ -425,7 +426,7 @@ def main() -> None:
             args.model,
             device=args.device,
             use_bfloat16=not args.no_bfloat16,
-            image_size=args.image_size,
+            ft_grid_size=args.ft_grid_size,
             query_chunk_size=args.query_chunk_size,
         ).eval()
         query_coords = build_video_query_grid(

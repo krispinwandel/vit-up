@@ -25,9 +25,11 @@ class Backbone(nn.Module):
         """Patch embeddings before position encoding, as a (B, H, W, C) map."""
         raise NotImplementedError
 
-    def hidden_states(self, pixel_values: torch.Tensor, image_size: int | None = None,
+    def hidden_states(self, pixel_values: torch.Tensor, ft_grid_size: int | None = None,
                       return_class_token: bool = False):
-        """Resize to `image_size` and run the backbone, autocasting for low-precision inputs."""
+        """Run the backbone on an ft_grid_size x ft_grid_size token grid (resizing the input to
+        ft_grid_size * patch_size px; None keeps its size), autocasting for low-precision inputs."""
+        image_size = None if ft_grid_size is None else ft_grid_size * self.patch_size
         if image_size is not None and tuple(pixel_values.shape[-2:]) != (image_size, image_size):
             pixel_values = F.interpolate(pixel_values, size=(image_size, image_size), mode="bilinear",
                                          align_corners=False)

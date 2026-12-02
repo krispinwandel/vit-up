@@ -4,6 +4,6 @@ _target_: vit_up.eval_kits.upsamplers.ViTUpUpsampler
 name: vit_up
 checkpoint: ???
 feature_dim: ???
-image_size: null
+ft_grid_size: null
 query_chunk_size: 12544
 decode_size: null

@@ -12,8 +12,8 @@ defaults:
 name: stage2_dinov3_splus_g28_56
 initialization: outputs/training/stage1_dinov3_splus_g28_56/checkpoints/best
 model:
-  image_size: 896
-  image_sizes: [448, 896]
+  ft_grid_size: 56
+  ft_grid_sizes: [28, 56]
 schedule:
   batch_size: 8
   accumulate_grad_batches: 2

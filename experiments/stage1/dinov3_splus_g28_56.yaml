@@ -10,7 +10,7 @@ defaults:
 name: stage1_dinov3_splus_g28_56
 initialization: dinov3_splus_stage1
 model:
-  image_sizes: [448, 896]
+  ft_grid_sizes: [28, 56]
 adaptation:
   train_lora: true
 schedule:

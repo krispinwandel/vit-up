@@ -57,7 +57,7 @@ The ViT-Up, LILA and Bilinear rows:
 
 ```bash
 BENCHMARK=vos_probe   # vos_probe, vos_knn
-MODEL="model=dinov2_small/vit_up_g32_64 model.image_size=840"
+MODEL="model=dinov2_small/vit_up_g32_64 model.ft_grid_size=60"
 # DINOv2-S LILA:      MODEL="model=dinov2_small/lila"
 # DINOv2-S Bilinear:  MODEL="model=none encoder.backbone_model_name=facebook/dinov2-small"
 # DINOv3-S+ ViT-Up:   MODEL="model=dinov3_splus/vit_up_g28_56 benchmark.resize_input_size=480"
@@ -80,7 +80,7 @@ python -m vit_up.eval_kits.video_seg_toolkit.sweep_table vit_up=<run dir>/metric
   cell centers of that grid, with the frame centered on a black square as in training. Other
   models are bilinearly resized from their native output, as in LILA's evaluation.
 - **Backbone resolution.** Each upsampler runs its own backbone at its configured resolution
-  (ViT-Up: the release's training resolution, or `model.image_size`), which sets the grid above.
+  (ViT-Up: the release's training grid, or `model.ft_grid_size` tokens per side), which sets the grid above.
 - **k-NN branch combination.** LILA's released `eval_vosknn.py` sums the two branches' soft masks
   and feeds the sum back as context, so in the `combined` mode the masks double every frame and
   overflow in fp16 after about 16 frames. This toolkit averages them instead

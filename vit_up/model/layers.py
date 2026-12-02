@@ -85,14 +85,20 @@ class ContinuousRoPE2D(nn.Module):
         angles = angles.repeat_interleave(2, dim=-1).flatten(-2)
         return angles.cos(), angles.sin()
 
+    def queries(self, q_xy: torch.Tensor, h_tokens: int, w_tokens: int):
+        """(cos, sin) for normalized query coordinates (B, N, 2)."""
+        return self._cos_sin(q_xy * q_xy.new_tensor([w_tokens, h_tokens]))
+
+    def keys(self, h_tokens: int, w_tokens: int, device=None, dtype=torch.float32):
+        """(cos, sin) for the centers of an h_tokens x w_tokens token grid, (1, h * w, dim) each."""
+        ys = torch.arange(h_tokens, device=device, dtype=dtype) + 0.5
+        xs = torch.arange(w_tokens, device=device, dtype=dtype) + 0.5
+        grid = torch.stack(torch.meshgrid(xs, ys, indexing="xy"), dim=-1).reshape(1, -1, 2)
+        return self._cos_sin(grid)
+
     def forward(self, q_xy: torch.Tensor, h_tokens: int, w_tokens: int):
         """Return (q_cos, q_sin, k_cos, k_sin) for normalized query coordinates."""
-        q_cos, q_sin = self._cos_sin(q_xy * q_xy.new_tensor([w_tokens, h_tokens]))
-        ys = torch.arange(h_tokens, device=q_xy.device, dtype=q_xy.dtype) + 0.5
-        xs = torch.arange(w_tokens, device=q_xy.device, dtype=q_xy.dtype) + 0.5
-        grid = torch.stack(torch.meshgrid(xs, ys, indexing="xy"), dim=-1).reshape(1, -1, 2)
-        k_cos, k_sin = self._cos_sin(grid)
-        return q_cos, q_sin, k_cos, k_sin
+        return (*self.queries(q_xy, h_tokens, w_tokens), *self.keys(h_tokens, w_tokens, q_xy.device, q_xy.dtype))
 
 
 class CrossAttention(nn.Module):
@@ -112,10 +118,19 @@ class CrossAttention(nn.Module):
     def _heads(self, x: torch.Tensor) -> torch.Tensor:
         return x.unflatten(-1, (self.num_heads, self.head_dim)).transpose(1, 2)
 
-    def forward(self, queries: torch.Tensor, tokens: torch.Tensor, rope) -> torch.Tensor:
-        q, k, v = self._heads(self.q_proj(queries)), self._heads(self.k_proj(tokens)), self._heads(self.v_proj(tokens))
-        q_cos, q_sin, k_cos, k_sin = (x[:, None] for x in rope)
+    def prepare(self, tokens: torch.Tensor, k_rope) -> tuple[torch.Tensor, torch.Tensor]:
+        """Rotated keys and values of the tokens, which depend only on the image."""
+        k, v = self._heads(self.k_proj(tokens)), self._heads(self.v_proj(tokens))
+        k_cos, k_sin = (x[:, None] for x in k_rope)
+        return k * k_cos.to(k.dtype) + _rotate_pairs(k) * k_sin.to(k.dtype), v
+
+    def attend(self, queries: torch.Tensor, k: torch.Tensor, v: torch.Tensor, q_rope) -> torch.Tensor:
+        q = self._heads(self.q_proj(queries))
+        q_cos, q_sin = (x[:, None] for x in q_rope)
         q = q * q_cos.to(q.dtype) + _rotate_pairs(q) * q_sin.to(q.dtype)
-        k = k * k_cos.to(k.dtype) + _rotate_pairs(k) * k_sin.to(k.dtype)
         out = F.scaled_dot_product_attention(q, k, v)
         return self.out_proj(out.transpose(1, 2).flatten(2))
+
+    def forward(self, queries: torch.Tensor, tokens: torch.Tensor, rope) -> torch.Tensor:
+        """rope: (q_cos, q_sin, k_cos, k_sin) from ContinuousRoPE2D."""
+        return self.attend(queries, *self.prepare(tokens, rope[2:]), rope[:2])

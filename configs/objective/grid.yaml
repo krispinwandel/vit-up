@@ -1,6 +1,5 @@
 # Stage 1: distill the frozen backbone at 14, 28 and 56 tokens per side.
 _target_: vit_up.training.objectives.GridDistillation
-patch_size: ${model.patch_size}
 grid_size: 14
 n_scales: 3
 blocks_per_chunk: 196

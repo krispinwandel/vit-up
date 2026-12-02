@@ -7,8 +7,11 @@ Hugging Face Hub. `config.yaml` records everything needed to rebuild the model:
     backbone: facebook/dinov3-vits16plus-pretrain-lvd1689m
     backbone_revision: <commit>
     lora: {r: 16, lora_alpha: 32, ...}   # or null
-    image_size: 448                      # backbone input resolution
-    vit_up: {_target_: vit_up.model.ViTUp, dim: 384, ...}
+    ft_grid_size: 28                     # backbone feature grid (tokens per side) used by default
+    vit_up: {_target_: vit_up.model.ViTUp, dim: 384, query_embd_grid_size: 224, ...}
+
+Configs of the first releases name the backbone input resolution `image_size` (px) and leave
+`query_embd_grid_size` implicit (3584 px upsampled images); `build` translates them.
 """
 from pathlib import Path
 
@@ -21,6 +24,7 @@ from torch import nn
 from vit_up.model.backbones import lora_state_dict, load_backbone, load_lora_state_dict
 
 HF_REPO = "Krispin/vit-up"
+LEGACY_QUERY_IMAGE_SIZE = 3584  # px; the upsampled query image of configs without query_embd_grid_size
 WEIGHTS, CONFIG = "model.safetensors", "config.yaml"
 
 RELEASES = {
@@ -50,10 +54,22 @@ def load_config(checkpoint: str | Path) -> dict:
     return yaml.safe_load((resolve(checkpoint) / CONFIG).read_text())
 
 
+def upgrade_config(config: dict, patch_size: int) -> dict:
+    """Translate a config of the first releases (see the module docstring), in place."""
+    if "image_size" in config:
+        config["ft_grid_size"] = config.pop("image_size") // patch_size
+    config["vit_up"].setdefault("query_embd_grid_size", LEGACY_QUERY_IMAGE_SIZE // patch_size)
+    return config
+
+
 def build(config: dict, load_lora: bool = True) -> tuple[nn.Module, nn.Module]:
-    """Instantiate the architecture of a checkpoint config: (vit_up, backbone)."""
+    """Instantiate the architecture of a checkpoint config: (vit_up, backbone).
+
+    Upgrades a legacy config in place (see `upgrade_config`)."""
     lora = config["lora"] if load_lora else None
-    return instantiate(config["vit_up"]), load_backbone(config["backbone"], lora, config["backbone_revision"])
+    backbone = load_backbone(config["backbone"], lora, config["backbone_revision"])
+    upgrade_config(config, backbone.patch_size)
+    return instantiate(config["vit_up"]), backbone
 
 
 def load_weights(checkpoint: str | Path, vit_up: nn.Module, backbone: nn.Module) -> None:

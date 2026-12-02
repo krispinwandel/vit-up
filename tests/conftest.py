@@ -36,4 +36,4 @@ def backbone():
 @pytest.fixture
 def vit_up():
     torch.manual_seed(0)
-    return ViTUp(dim=32, num_heads=2, layer_indices=[0, 2, 4, 6, 8, 10, 12], query_image_size=128)
+    return ViTUp(dim=32, num_heads=2, layer_indices=[0, 2, 4, 6, 8, 10, 12], query_embd_grid_size=8)

@@ -27,7 +27,7 @@ def vit_up_dinov3_splus_stage1(pretrained: bool = True, **kwargs):
 
 
 def vit_up_dinov3_splus_g28_56(pretrained: bool = True, **kwargs):
-    """DINOv3-S+, Stage 2, trained at 448 and 896 px (28x28 and 56x56 backbone grids); defaults to 896 px."""
+    """DINOv3-S+, Stage 2, trained on 28x28 and 56x56 backbone grids (448 and 896 px); defaults to 56x56."""
     return _load("dinov3_splus_g28_56", pretrained, **kwargs)
 
 
@@ -47,5 +47,5 @@ def vit_up_dinov2_small(pretrained: bool = True, **kwargs):
 
 
 def vit_up_dinov2_small_g32_64(pretrained: bool = True, **kwargs):
-    """DINOv2-S, Stage 2, trained at 448 and 896 px (32x32 and 64x64 backbone grids); defaults to 896 px."""
+    """DINOv2-S, Stage 2, trained on 32x32 and 64x64 backbone grids (448 and 896 px); defaults to 64x64."""
     return _load("dinov2_small_g32_64", pretrained, **kwargs)
